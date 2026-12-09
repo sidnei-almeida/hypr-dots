@@ -139,7 +139,7 @@ hypr-dots/
 │   │   └── assets/
 │   ├── kitty/
 │   └── Code/User/          settings e keybindings do VSCode
-├── bin/                    39 utilitários rice-*
+├── bin/                    39 utilitários rice-* e o retorno-voz (ouvir o mic no fone)
 ├── wallpapers/             40 imagens
 ├── apps/applications/      atalhos .desktop
 └── packages/               pacman · AUR · dev · extensões do VSCode

@@ -1,0 +1,105 @@
+#!/bin/bash
+# Retorno da voz: ouvir o próprio microfone no fone enquanto joga ou grava.
+# Atalho: SUPER+ALT+3 (~/.config/hypr/bindings.lua).   Uso: retorno-voz [toggle|on|off|status|vol <valor>]
+#
+# O retorno vai DIRETO para a saída de fone da placa, sem passar pelo "Fone SHP300 (EQ)", que é a
+# saída padrão. O OBS (Desktop Audio e "Game Audio") e o gravador de tela gravam o som do sistema
+# pela saída padrão, então o retorno NÃO entra na gravação; a sua voz continua sendo gravada só
+# pela fonte do microfone, como sempre. Ele também nunca cai nas caixas do HDMI (node.dont-fallback),
+# o que daria microfonia e faria o VozAlien ouvir a própria saída.
+#
+# Volume: o microfone sai baixo (fala por volta de -36 dBFS), então o retorno tem ganho próprio,
+# acima de 100% (250% = +24 dB). Só o retorno muda: o nível do microfone na gravação e no VozAlien
+# fica igual. Para ajustar com ele ligado: retorno-voz vol 300%   (ou +25% / -25%); fica salvo.
+#
+# Ajustes por variável de ambiente:
+#   RETORNO_MS   latência desejada em ms (padrão 10)
+#   RETORNO_MIC  parte do nome do microfone (vazio = microfone padrão do sistema)
+
+set -uo pipefail
+
+placa=alsa_output.pci-0000_09_00.4.analog-stereo   # saída de fone da placa (a mesma que o EQ usa)
+nome=retorno_voz
+volfile=${XDG_CONFIG_HOME:-$HOME/.config}/retorno-voz.vol
+vol=$(cat "$volfile" 2>/dev/null || echo 250%)
+lat=${RETORNO_MS:-10}
+run=${XDG_RUNTIME_DIR:-/tmp}
+pidfile=$run/retorno-voz.pid
+log=$run/retorno-voz.log
+
+osd() { omarchy-osd -i "$1" -m "$2" -d 1200 2>/dev/null || true; }
+running() { [[ -f $pidfile ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }
+
+mic() {
+  if [[ -n ${RETORNO_MIC:-} ]]; then
+    pactl list short sources | awk -v m="$RETORNO_MIC" 'index($2, m) && $2 !~ /\.monitor$/ {print $2; exit}'
+  else
+    pactl get-default-source
+  fi
+}
+
+# índice do fluxo de saída do retorno (para o volume)
+saida() {
+  pactl list sink-inputs | awk -v n="output.$nome" '
+    /^Sink Input #/ { id = substr($3, 2) }
+    $1 == "node.name" && $3 == "\"" n "\"" { print id; exit }'
+}
+
+liga() {
+  running && return 0
+  if ! pactl list short sinks | awk '{print $2}' | grep -qx "$placa"; then
+    osd "󰓄" "Fone não encontrado"
+    return 1
+  fi
+  local src
+  src=$(mic)
+  if [[ -z $src ]]; then
+    osd "󰍭" "Microfone não encontrado"
+    return 1
+  fi
+  setsid pw-loopback -n "$nome" -l "$lat" -C "$src" -P "$placa" \
+    -i 'node.description="Retorno da voz (mic)" stream.dont-remix=false' \
+    -o "node.description=\"Retorno da voz\" target.object=\"$placa\" node.dont-fallback=true media.role=Communication" \
+    </dev/null >"$log" 2>&1 &
+  echo $! >"$pidfile"
+  local id=""
+  for _ in $(seq 30); do
+    id=$(saida)
+    [[ -n $id ]] && break
+    sleep 0.1
+  done
+  if ! running; then
+    rm -f "$pidfile"
+    osd "󰍭" "Retorno falhou (veja $log)"
+    return 1
+  fi
+  [[ -n $id ]] && pactl set-sink-input-volume "$id" "$vol" 2>/dev/null
+  osd "󰋋" "Retorno da voz ligado"
+}
+
+desliga() {
+  if running; then
+    kill "$(cat "$pidfile")" 2>/dev/null
+    for _ in $(seq 20); do running || break; sleep 0.1; done
+  fi
+  rm -f "$pidfile"
+  osd "󰟎" "Retorno da voz desligado"
+}
+
+case "${1:-toggle}" in
+  on) liga ;;
+  off) desliga ;;
+  toggle) if running; then desliga; else liga; fi ;;
+  vol)
+    novo=${2:-}
+    [[ $novo =~ ^[+-]?[0-9]+%$ ]] || { echo "uso: $(basename "$0") vol 300% | +25% | -25%" >&2; exit 2; }
+    id=$(saida)
+    [[ -n $id ]] || { echo "o retorno está desligado" >&2; exit 1; }
+    pactl set-sink-input-volume "$id" "$novo"
+    atual=$(pactl list sink-inputs | awk -v i="#$id" '$3 == i {f=1} f && /Volume:/ {print $5; exit}')
+    echo "$atual" >"$volfile"
+    osd "󰋋" "Retorno da voz: $atual"
+    echo "$atual" ;;
+  status) if running; then echo "ligado (mic: $(mic), saída: $placa)"; else echo "desligado"; fi ;;
+  *) echo "uso: $(basename "$0") [toggle|on|off|status|vol <valor>]" >&2; exit 2 ;;
+esac
