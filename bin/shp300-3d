@@ -1,0 +1,23 @@
+#!/bin/bash
+# Quanto 3D o SHP300 Gaming usa: 0 = só o som direto do fone (igual ao normal), 100 = só a virtualização 7.1.
+# Uso: shp300-3d            mostra o valor atual
+#      shp300-3d 35         muda ao vivo (sem cortar o som) e salva na conf, vale depois de reiniciar
+# Conf: hypr-dots/config/pipewire/filter-chain.conf.d/shp300-gaming.conf (mixers finL/finR: In 1 = 3D, In 2 = direto)
+
+set -uo pipefail
+conf=$(readlink -f "$HOME/.config/pipewire/filter-chain.conf.d/shp300-gaming.conf")
+kw=1.213   # ganho da parte 3D para soar tão alta quanto o som direto (medido no dh-seco)
+
+atual=$(grep -oP 'name = finL .*# 3D=\K[0-9]+' "$conf")
+if [[ $# -eq 0 ]]; then echo "3D: ${atual:-?}%"; exit 0; fi
+
+v=$1
+if ! [[ $v =~ ^[0-9]+$ ]] || (( v > 100 )); then echo "uso: $(basename "$0") [0-100]" >&2; exit 2; fi
+w=$(awk -v v="$v" -v k="$kw" 'BEGIN { printf "%.4f", v / 100 * k }')
+d=$(awk -v v="$v" 'BEGIN { printf "%.4f", 1 - v / 100 }')
+
+pw-cli s shp300_gaming_input Props "{ params = [ \"finL:Gain 1\" $w \"finR:Gain 1\" $w \"finL:Gain 2\" $d \"finR:Gain 2\" $d ] }" >/dev/null \
+  || echo "SHP300 Gaming não está no ar; salvo só na conf." >&2
+sed -i -E "s/(name = fin[LR] control = \{ \"Gain 1\" = )[0-9.]+( \"Gain 2\" = )[0-9.]+( \} \}).*/\1$w\2$d\3   # 3D=$v/" "$conf"
+omarchy-osd -i "󰋋" -m "3D: $v%" -d 1000 2>/dev/null || true
+echo "3D: $v%"

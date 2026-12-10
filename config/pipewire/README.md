@@ -11,17 +11,19 @@ Duas saídas para o mesmo fone, cada uma um filter-chain (`systemctl --user rest
 
 ## SHP300 Gaming
 
-jogo em 7.1 → som 3D (HRIR do HeSuVi, `hrir/atual.wav`) → EQ do SHP300 → compressor leve → limitador (-1 dBFS, não estoura)
+jogo em 7.1 → som direto (downmix estéreo) + som 3D (HRIR seco do HeSuVi, `hrir/atual.wav`) → EQ → compressor leve → limitador (-1 dBFS)
 
-Feito para imersão, não para competição: o silêncio continua silencioso e o susto chega com pancada.
+Feito para imersão de cinema, não para competição: silêncio silencioso, susto com pancada, grave com peso, som perto do ouvido.
 
-- Jogo estéreo entra só nas duas caixas virtuais da frente (sem upmix): o som sai do meio da cabeça.
-- LFE (canal de grave do jogo) +6 dB nos mixers (`Gain 4`).
-- EQ: a curva do SHP300 EQ + grave de cinema (+4 dB abaixo de 140 Hz). Contra o SHP300 EQ: grave +3 a +4 dB, médios iguais, 8 kHz -4,7 dB (sem chiado).
+- **Quanto 3D: `shp300-3d 0..100`** muda ao vivo e salva na conf (padrão 35). 0 = o fone normal com grave de cinema.
+  A 35%: do médio para cima fica a ±1,6 dB do SHP300 EQ (sem som de cano: o direto vai 4 amostras atrasado para somar em fase).
+- 3D padrão: `dh-seco` (Dolby Headphone sem a sala). As versões com sala (`dh+`, `atmos`) deixavam tudo longe e abafado;
+  o `atmos` ainda tem +3,5/+5 dB em 6,4/10 kHz (chiado). Outros em `hrir/`: `atmos-seco`, `gsx-seco`, `cmss_game-seco`.
+  Os `-seco` vêm dos arquivos "-" do HeSuVi (7 canais, lado direito espelhado para 14).
+  Trocar: `ln -sfn gsx-seco.wav ~/.config/pipewire/hrir/atual.wav && systemctl --user restart filter-chain`
+- Respostas ao impulso gravadas pelo HeSuVi, não o motor do Dolby: dão a virtualização 7.1, sem canais de altura.
+- LFE +6 dB no 3D e +3 dB no direto. EQ: curva do SHP300 EQ + prateleira +3 dB abaixo de 140 Hz.
 - Compressor: -14 dB, 1,5:1, ataque 30 ms, +3 dB. Limitador: -1 dBFS, soltura 0,12 s.
-- `hrir/atual.wav` é um link: `dh+` (padrão, Dolby Headphone: agudo macio, um pouco de sala), `atmos` (chiado: +3,5/+5 dB em 6,4/10 kHz), `cmss_game`, `gsx` (escurece 6–12 kHz ~7 dB).
-  São respostas ao impulso gravadas pelo HeSuVi, não o motor do Dolby: dão a virtualização 7.1, sem canais de altura.
-  Trocar: `ln -sfn atmos.wav ~/.config/pipewire/hrir/atual.wav && systemctl --user restart filter-chain`
 
 Instalação (os arquivos ficam ligados a esta pasta por symlink):
 
@@ -31,8 +33,10 @@ mkdir -p ~/.config/pipewire/{eq,hrir,filter-chain.conf.d}
 ln -s "$PWD"/eq/*.txt ~/.config/pipewire/eq/
 ln -s "$PWD"/filter-chain.conf.d/*.conf ~/.config/pipewire/filter-chain.conf.d/
 # HRIR (não vai no repo): HeSuVi_2.0.0.1.exe do sourceforge.net/projects/hesuvi
-7z e HeSuVi_2.0.0.1.exe 'HeSuVi/hrir/atmos.wav' 'HeSuVi/hrir/dh+.wav' -o ~/.config/pipewire/hrir/
-ln -s dh+.wav ~/.config/pipewire/hrir/atual.wav
+7z e HeSuVi_2.0.0.1.exe 'HeSuVi/hrir/dh-.wav' -o /tmp/hesuvi/
+# dh-.wav tem 7 canais: espelhar para 14 (ordem HeSuVi: 0..6 = lado esquerdo, 7..13 = os mesmos de novo)
+sox /tmp/hesuvi/dh-.wav ~/.config/pipewire/hrir/dh-seco.wav remix 1 2 3 4 5 6 7 1 2 3 4 5 6 7
+ln -s dh-seco.wav ~/.config/pipewire/hrir/atual.wav
 systemctl --user restart filter-chain
 ```
 
@@ -51,4 +55,4 @@ Medido com teste de jogo (ambiente a -35 dBFS + explosão com pico em 0 dBFS):
 | | ambiente | explosão (RMS) | pico |
 |---|---|---|---|
 | SHP300 EQ | -35,4 | -14,2 | -2,3 |
-| SHP300 Gaming | -30,2 | -11,7 | -1,0 |
+| SHP300 Gaming (3D 35%) | -30,5 | -12,0 | -1,0 |
