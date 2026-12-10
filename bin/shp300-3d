@@ -1,7 +1,8 @@
 #!/bin/bash
 # Quanto 3D o SHP300 Gaming usa: 0 = só o som direto do fone (igual ao normal), 100 = só a virtualização 7.1.
-# Uso: shp300-3d            mostra o valor atual
-#      shp300-3d 35         muda ao vivo (sem cortar o som) e salva na conf, vale depois de reiniciar
+# Uso: shp300-3d            mostra o 3D e o ganho atuais
+#      shp300-3d 50         quanto 3D (0-100): muda ao vivo, sem cortar o som, e salva na conf
+#      shp300-3d ganho 6    volume do perfil em dB (0-12, o "Makeup" do compressor); o limitador segura o pico em -1 dB
 # Conf: hypr-dots/config/pipewire/filter-chain.conf.d/shp300-gaming.conf (mixers finL/finR: In 1 = 3D, In 2 = direto)
 
 set -uo pipefail
@@ -9,7 +10,18 @@ conf=$(readlink -f "$HOME/.config/pipewire/filter-chain.conf.d/shp300-gaming.con
 kw=1.213   # ganho da parte 3D para soar tão alta quanto o som direto (medido no dh-seco)
 
 atual=$(grep -oP 'name = finL .*# 3D=\K[0-9]+' "$conf")
-if [[ $# -eq 0 ]]; then echo "3D: ${atual:-?}%"; exit 0; fi
+ganho=$(grep -oP '"Makeup gain \(dB\)"\s*=\s*\K[0-9.]+' "$conf")
+if [[ $# -eq 0 ]]; then echo "3D: ${atual:-?}%   ganho: ${ganho:-?} dB"; exit 0; fi
+
+if [[ $1 == ganho ]]; then
+  g=${2:-}
+  if ! [[ $g =~ ^[0-9]+([.][0-9]+)?$ ]] || awk -v g="$g" 'BEGIN { exit !(g > 12) }'; then echo "uso: $(basename "$0") ganho 0-12" >&2; exit 2; fi
+  pw-cli s shp300_gaming_input Props "{ params = [ \"comp:Makeup gain (dB)\" $g ] }" >/dev/null \
+    || echo "SHP300 Gaming não está no ar; salvo só na conf." >&2
+  sed -i -E "s/(\"Makeup gain \(dB\)\"\s*=\s*)[0-9.]+/\1$g/" "$conf"
+  omarchy-osd -i "󰕾" -m "Ganho: $g dB" -d 1000 2>/dev/null || true
+  echo "ganho: $g dB"; exit 0
+fi
 
 v=$1
 if ! [[ $v =~ ^[0-9]+$ ]] || (( v > 100 )); then echo "uso: $(basename "$0") [0-100]" >&2; exit 2; fi

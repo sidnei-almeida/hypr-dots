@@ -15,7 +15,7 @@ jogo em 7.1 → som direto (downmix estéreo) + som 3D (HRIR seco do HeSuVi, `hr
 
 Feito para imersão de cinema, não para competição: silêncio silencioso, susto com pancada, grave com peso, som perto do ouvido.
 
-- **Quanto 3D: `shp300-3d 0..100`** muda ao vivo e salva na conf (padrão 35). 0 = o fone normal com grave de cinema.
+- **Quanto 3D: `shp300-3d 0..100`** muda ao vivo e salva na conf (padrão 50). 0 = o fone normal com grave de cinema.
   A 35%: do médio para cima fica a ±1,6 dB do SHP300 EQ (sem som de cano: o direto vai 4 amostras atrasado para somar em fase).
 - 3D padrão: `dh-seco` (Dolby Headphone sem a sala). As versões com sala (`dh+`, `atmos`) deixavam tudo longe e abafado;
   o `atmos` ainda tem +3,5/+5 dB em 6,4/10 kHz (chiado). Outros em `hrir/`: `atmos-seco`, `gsx-seco`, `cmss_game-seco`.
@@ -23,7 +23,7 @@ Feito para imersão de cinema, não para competição: silêncio silencioso, sus
   Trocar: `ln -sfn gsx-seco.wav ~/.config/pipewire/hrir/atual.wav && systemctl --user restart filter-chain`
 - Respostas ao impulso gravadas pelo HeSuVi, não o motor do Dolby: dão a virtualização 7.1, sem canais de altura.
 - LFE +6 dB no 3D e +3 dB no direto. EQ: curva do SHP300 EQ + prateleira +3 dB abaixo de 140 Hz.
-- Compressor: -14 dB, 1,5:1, ataque 30 ms, +3 dB. Limitador: -1 dBFS, soltura 0,12 s.
+- **Volume do perfil: `shp300-3d ganho 0..12`** (padrão 6 dB, o Makeup do compressor). Compressor: -14 dB, 1,5:1, ataque 30 ms. Limitador: -1 dBFS, soltura 0,12 s.
 
 Instalação (os arquivos ficam ligados a esta pasta por symlink):
 
@@ -55,4 +55,4 @@ Medido com teste de jogo (ambiente a -35 dBFS + explosão com pico em 0 dBFS):
 | | ambiente | explosão (RMS) | pico |
 |---|---|---|---|
 | SHP300 EQ | -35,4 | -14,2 | -2,3 |
-| SHP300 Gaming (3D 35%) | -30,5 | -12,0 | -1,0 |
+| SHP300 Gaming (3D 50%, ganho 6) | -26,9 | -10,3 | -1,0 |
