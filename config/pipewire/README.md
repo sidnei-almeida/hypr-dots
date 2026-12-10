@@ -17,10 +17,11 @@ Feito para imersão, não para competição: o silêncio continua silencioso e o
 
 - Jogo estéreo entra só nas duas caixas virtuais da frente (sem upmix): o som sai do meio da cabeça.
 - LFE (canal de grave do jogo) +6 dB nos mixers (`Gain 4`).
-- O EQ é a mesma curva do SHP300 EQ, só com pré-ganho próprio.
+- EQ: a curva do SHP300 EQ + grave de cinema (+4 dB abaixo de 140 Hz). Contra o SHP300 EQ: grave +3 a +4 dB, médios iguais, 8 kHz -4,7 dB (sem chiado).
 - Compressor: -14 dB, 1,5:1, ataque 30 ms, +3 dB. Limitador: -1 dBFS, soltura 0,12 s.
-- `hrir/atual.wav` é um link: `atmos` (padrão, ±2 dB no timbre), `dh+` (mais sala), `cmss_game`, `gsx` (escurece 6–12 kHz ~7 dB).
-  Trocar: `ln -sfn dh+.wav ~/.config/pipewire/hrir/atual.wav && systemctl --user restart filter-chain`
+- `hrir/atual.wav` é um link: `dh+` (padrão, Dolby Headphone: agudo macio, um pouco de sala), `atmos` (chiado: +3,5/+5 dB em 6,4/10 kHz), `cmss_game`, `gsx` (escurece 6–12 kHz ~7 dB).
+  São respostas ao impulso gravadas pelo HeSuVi, não o motor do Dolby: dão a virtualização 7.1, sem canais de altura.
+  Trocar: `ln -sfn atmos.wav ~/.config/pipewire/hrir/atual.wav && systemctl --user restart filter-chain`
 
 Instalação (os arquivos ficam ligados a esta pasta por symlink):
 
@@ -31,7 +32,7 @@ ln -s "$PWD"/eq/*.txt ~/.config/pipewire/eq/
 ln -s "$PWD"/filter-chain.conf.d/*.conf ~/.config/pipewire/filter-chain.conf.d/
 # HRIR (não vai no repo): HeSuVi_2.0.0.1.exe do sourceforge.net/projects/hesuvi
 7z e HeSuVi_2.0.0.1.exe 'HeSuVi/hrir/atmos.wav' 'HeSuVi/hrir/dh+.wav' -o ~/.config/pipewire/hrir/
-ln -s atmos.wav ~/.config/pipewire/hrir/atual.wav
+ln -s dh+.wav ~/.config/pipewire/hrir/atual.wav
 systemctl --user restart filter-chain
 ```
 
@@ -50,4 +51,4 @@ Medido com teste de jogo (ambiente a -35 dBFS + explosão com pico em 0 dBFS):
 | | ambiente | explosão (RMS) | pico |
 |---|---|---|---|
 | SHP300 EQ | -35,4 | -14,2 | -2,3 |
-| SHP300 Gaming | -31,5 | -12,5 | -1,0 |
+| SHP300 Gaming | -30,2 | -11,7 | -1,0 |
