@@ -31,3 +31,17 @@ systemctl --user restart filter-chain
 
 Os caminhos dentro das confs são relativos ao `$HOME`, onde o `filter-chain.service` roda.
 `target.object` aponta para a saída analógica da placa (ALC897); troque se o fone estiver em outra.
+
+## Níveis (2026-12-10)
+
+A saída da placa (ALC897) fica em **100%**; o volume se controla só nas saídas do fone (painel/teclas).
+Antes ela ficava em 70% (-9,3 dB) e o SHP300 EQ compensava com +1,1 dB digital: o grave do EQ
+levava os picos a +7 dBFS e estourava em jogo. Agora o pré-ganho do SHP300 EQ é 0.388 (-8,2 dB):
+mesmo volume no ouvido, sem estouro. O `retorno-voz` vai direto na placa, por isso caiu de 250% para 175%.
+
+Medido com teste de jogo (ambiente a -35 dBFS + explosão com pico em 0 dBFS):
+
+| | ambiente | explosão (RMS) | pico |
+|---|---|---|---|
+| SHP300 EQ | -35,4 | -14,2 | -2,3 |
+| SHP300 Gaming | -28,7 | -13,7 | -1,0 |
