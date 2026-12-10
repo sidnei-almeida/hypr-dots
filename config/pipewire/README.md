@@ -15,7 +15,7 @@ jogo em 7.1 → som direto (downmix estéreo) + som 3D (HRIR seco do HeSuVi, `hr
 
 Feito para imersão de cinema, não para competição: silêncio silencioso, susto com pancada, grave com peso, som perto do ouvido.
 
-- **Quanto 3D: `shp300-3d 0..100`** muda ao vivo e salva na conf (padrão 50). 0 = o fone normal com grave de cinema.
+- **Quanto 3D: `shp300-3d 0..100`** muda ao vivo e salva na conf (padrão 30, escolhido de ouvido). 0 = o fone normal com grave de cinema.
   A 35%: do médio para cima fica a ±1,6 dB do SHP300 EQ (sem som de cano: o direto vai 4 amostras atrasado para somar em fase).
 - 3D padrão: `dh-seco` (Dolby Headphone sem a sala). As versões com sala (`dh+`, `atmos`) deixavam tudo longe e abafado;
   o `atmos` ainda tem +3,5/+5 dB em 6,4/10 kHz (chiado). Outros em `hrir/`: `atmos-seco`, `gsx-seco`, `cmss_game-seco`.
