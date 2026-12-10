@@ -1,0 +1,51 @@
+#!/bin/bash
+# Cicla a saída de som: Fone SHP300 (EQ) → Caixas (HDMI) → SHP300 Gaming → Fone SHP300 (EQ).
+# Atalho: SUPER+ALT+2 (~/.config/hypr/bindings.lua). A escolha fica salva e vale depois de reiniciar.
+# Só move os sons que estavam na saída antiga; as cadeias do fone e do retorno da voz ficam onde estão.
+#
+# As duas saídas do fone são cadeias do filter-chain (config/pipewire/filter-chain.conf.d/):
+#   shp300.conf         → "SHP300 EQ"      (EQ do dia a dia)
+#   shp300-gaming.conf  → "SHP300 Gaming"  (7.1 virtual + EQ de jogo + compressor e limitador)
+# Se uma delas não estiver no ar, o ciclo pula ela.
+
+set -uo pipefail
+
+fone="shp300_eq_input"
+gaming="shp300_gaming_input"
+caixas=$(pactl list short sinks | awk '$2 ~ /hdmi/ {print $2; exit}')
+atual=$(pactl get-default-sink)
+existe() { [[ -n $1 ]] && pactl list short sinks | awk '{print $2}' | grep -qx "$1"; }
+
+case $atual in
+  "$fone") ordem=("$caixas" "$gaming" "$fone") ;;
+  "$caixas") ordem=("$gaming" "$fone" "$caixas") ;;
+  *) ordem=("$fone" "$caixas" "$gaming") ;;   # gaming ou qualquer outra saída
+esac
+
+destino=""
+for s in "${ordem[@]}"; do
+  if existe "$s" && [[ $s != "$atual" ]]; then destino=$s; break; fi
+done
+
+if [[ -z $destino ]]; then
+  omarchy-osd -i "󰓄" -m "Saída não encontrada" -d 1500 2>/dev/null || true
+  exit 1
+fi
+
+case $destino in
+  "$fone") icone="󰋋"; nome="Fone SHP300" ;;
+  "$gaming") icone="󰊴"; nome="SHP300 Gaming" ;;
+  *) icone="󰓃"; nome="Caixas (HDMI)" ;;
+esac
+
+pactl set-default-sink "$destino"
+
+# Leva junto o que está tocando agora (filme, navegador, jogo).
+id_atual=$(pactl list short sinks | awk -v n="$atual" '$2 == n {print $1}')
+if [[ -n $id_atual ]]; then
+  pactl list short sink-inputs | awk -v s="$id_atual" '$2 == s {print $1}' | while read -r entrada; do
+    pactl move-sink-input "$entrada" "$destino" 2>/dev/null || true
+  done
+fi
+
+omarchy-osd -i "$icone" -m "$nome" -d 1200 2>/dev/null || true
