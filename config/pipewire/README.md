@@ -45,14 +45,22 @@ Os caminhos dentro das confs são relativos ao `$HOME`, onde o `filter-chain.ser
 
 ## Níveis (2026-12-10)
 
-A saída da placa (ALC897) fica em **100%**; o volume se controla só nas saídas do fone (painel/teclas).
-Antes ela ficava em 70% (-9,3 dB) e o SHP300 EQ compensava com +1,1 dB digital: o grave do EQ
-levava os picos a +7 dBFS e estourava em jogo. Agora o pré-ganho do SHP300 EQ é 0.388 (-8,2 dB):
-mesmo volume no ouvido, sem estouro. O `retorno-voz` vai direto na placa, por isso caiu de 250% para 175%.
+A saída da placa (ALC897) fica em **100%**, e os "SHP300 … Output" do painel (seção SOURCES) também:
+esses controles ficam DEPOIS do limitador, então acima de 100% o estouro volta. Volume a mais se pede
+no perfil: no SHP300 EQ pelo pré-ganho (`Mult`), no Gaming por `shp300-3d ganho`.
 
-Medido com teste de jogo (ambiente a -35 dBFS + explosão com pico em 0 dBFS):
+- Antes a placa ficava em 70% (-9,3 dB) e o SHP300 EQ compensava com +1,1 dB digital: o grave do EQ levava
+  os picos acima de 0 dBFS e estourava em jogo.
+- SHP300 EQ: pré-ganho 0.587 (-4,6 dB, já com os +3,6 dB que estavam nos 115% do Output) + limitador a -1 dBFS
+  (transparente: com o mesmo pré-ganho, mediu igual sem ele).
+- O `retorno-voz` vai direto na placa, por isso caiu de 250% para 175%.
+
+Medido com teste de jogo (ambiente a -35 dBFS + explosão com pico em 0 dBFS), todos os volumes em 100%:
 
 | | ambiente | explosão (RMS) | pico |
 |---|---|---|---|
-| SHP300 EQ | -35,4 | -14,2 | -2,3 |
-| SHP300 Gaming (3D 50%, ganho 6) | -26,9 | -10,3 | -1,0 |
+| SHP300 EQ | -36,6 | -15,4 | -3,5 |
+| SHP300 Gaming (3D 50%, ganho 9,6) | -23,3 | -9,3 | -1,0 |
+
+Ao medir numa instância de teste, force os volumes dos nós de teste para 100%: o WirePlumber restaura
+volumes salvos pelo nome do nó (o sink de teste do Gaming voltou em 65% e enganou uma rodada).
