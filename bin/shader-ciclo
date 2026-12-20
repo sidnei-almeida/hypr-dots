@@ -18,6 +18,35 @@ set -uo pipefail
 
 ORDEM=(forza lies-of-p vibrance)
 
+# Nome e explicação da notificação. O card mostra duas linhas de corpo
+# (~100 letras, já com o "Próximo: ..."), então a frase tem de ser curta.
+declare -A TITULO=(
+    [forza]="Forza"
+    [lies-of-p]="Lies of P"
+    [vibrance]="Vibrance"
+)
+declare -A EXPLICA=(
+    [forza]="Nitidez, cor viva e contraste leve. O padrão."
+    [lies-of-p]="Dark fantasy: preto fundo, cor viva, sombra fria, vinheta e grão."
+    [vibrance]="Só cor mais viva, sem mexer no contraste."
+)
+
+# Notificação pelo `omarchy notification send`, e não pelo notify-send: o
+# shell do Omarchy CALA as notificações comuns quando há janela em tela
+# cheia (o jogo), e só deixa passar as do próprio Omarchy (app
+# omarchy-action). Urgência baixa = some sozinha (o shell segura no mínimo 5 s).
+# Uma só por vez: cada troca fecha a anterior pelo D-Bus antes de mostrar a
+# nova, porque o shell ignora o replaces_id e devolve um id novo.
+ID_ARQ="${XDG_RUNTIME_DIR:-/tmp}/shader-ciclo.id"
+avisar() {
+    local id; id=$(cat "$ID_ARQ" 2>/dev/null)
+    [[ $id =~ ^[0-9]+$ ]] && gdbus call --session --dest org.freedesktop.Notifications \
+        --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.CloseNotification "$id" >/dev/null 2>&1
+    omarchy notification send -g "󰏘" -u low -t "$1" -p --transient "$2" "$3" \
+        2>/dev/null | grep -Eo '[0-9]+' | tail -1 > "$ID_ARQ"
+}
+
 if [[ $# -gt 0 ]]; then
     prox=$1
 else
@@ -32,18 +61,21 @@ else
 fi
 
 if ! hyprshade on "$prox" >/dev/null 2>&1; then
-    notify-send -t 2500 "Shader" "não achei o shader $prox" 2>/dev/null
+    avisar 3000 "Shader" "Não achei o shader $prox."
     exit 1
 fi
 
 # Erro de compilação do shader aparece no configerrors, não no terminal.
 erros=$(hyprctl configerrors 2>/dev/null | grep -v '^no errors' | head -3)
 if [[ -n $erros ]]; then
+    recusado=$prox
     echo "shader-ciclo: o Hyprland recusou $prox:" >&2
     echo "$erros" >&2
     hyprshade on "${ORDEM[0]}" >/dev/null 2>&1
     prox=${ORDEM[0]}
-    notify-send -t 2500 "Shader" "erro no shader, voltei para ${ORDEM[0]}" 2>/dev/null
+    avisar 3000 "Shader: erro" "O Hyprland recusou $recusado, voltei para ${TITULO[${ORDEM[0]}]}."
+    hyprctl eval "hl.config({ debug = { damage_tracking = 2 } })" >/dev/null 2>&1
+    exit 1
 fi
 
 case $prox in
@@ -52,5 +84,8 @@ case $prox in
 esac
 hyprctl eval "hl.config({ debug = { damage_tracking = $dano } })" >/dev/null 2>&1
 
-notify-send -t 1500 "Shader" "$prox" 2>/dev/null
+pos=0; for i in "${!ORDEM[@]}"; do [[ ${ORDEM[$i]} == "$prox" ]] && pos=$i; done
+seguinte=${ORDEM[$(( (pos + 1) % ${#ORDEM[@]} ))]}
+avisar 3500 "Shader: ${TITULO[$prox]:-$prox}  ($((pos + 1))/${#ORDEM[@]})" \
+    "${EXPLICA[$prox]:-} Próximo: ${TITULO[$seguinte]}."
 echo "$prox"
