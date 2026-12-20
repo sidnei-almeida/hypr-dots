@@ -46,40 +46,52 @@ out vec4 fragColor;
 // Saturação das sombras em 0.86 efetivo (0.98 x 0.88): a pedra de Krat é
 // cinza, e sombra cinza é o que faz a chama parecer quente.
 
+// ── Revisão 2026-12-20: mais cinema, dark fantasy ──
+// Pedido: mais vibrante, pretos mais fundos, cara de filme. O que mudou:
+//   pé da curva 0.565 -> 0.720 e contraste 1.36 -> 1.42: o preto desce
+//     (sRGB 0.05 -> 0.035, era 0.061; 0.10 -> 0.077, era 0.098) e o meio-tom
+//     fica onde estava (0.45 -> 0.48). Ainda lê o inimigo no escuro.
+//   saturação 1.04 -> 1.08 e vibrance 0.33 -> 0.45, mas a sombra fica MAIS
+//     cinza (0.90): cor viva na chama e no sangue, pedra morta em volta.
+//   meio-tom levemente frio (gama azul 1.012) contra luz âmbar (ganho 1.08 /
+//     0.86): o contraste quente-frio do dark fantasy.
+//   vinheta 0.15 -> 0.22, halação 0.11 -> 0.13, clareza 0.24 -> 0.26.
+// A curva foi medida com tons neutros antes de ir para a tela.
+
 // ── Exposição e curva ──
-const float EXPOSICAO     = 0.980                     ;
-const float CONTRASTE     = 1.360                     ;
+const float EXPOSICAO     = 1.000                     ;
+const float CONTRASTE     = 1.420                     ;
 const float PIVO          = 0.588                     ;
 const float CALCANHAR     = 0.022                     ;
-const float ABERTURA_PE   = 0.565                     ;
+const float ABERTURA_PE   = 0.720                     ;
 const float JOELHO        = 0.870                     ;
 
 // ── Cor: lift/gama/ganho = sombras/meios/luzes ──
-const vec3  LIFT          = vec3(0.0003, 0.0005, 0.0009);  // a pedra fria de Krat
-const vec3  GAMA          = vec3(1.0000, 0.9940, 1.0000);  // meio-tom neutro: em Krat a cor está nas fontes de luz
-const vec3  GANHO         = vec3(1.0700, 1.0000, 0.8700);  // lampião a gás
+const vec3  LIFT          = vec3(0.0002, 0.0006, 0.0014);  // a pedra fria de Krat
+const vec3  GAMA          = vec3(0.9900, 0.9980, 1.0120);  // meio-tom levemente frio contra a luz âmbar
+const vec3  GANHO         = vec3(1.0800, 1.0000, 0.8600);  // lampião a gás
 
 // ── Croma ──
-const float SATURACAO     = 1.040                     ;
-const float SAT_SOMBRA    = 0.930                     ;
-const float VIBRANCE      = 0.330                     ;
+const float SATURACAO     = 1.080                     ;
+const float SAT_SOMBRA    = 0.900                     ;
+const float VIBRANCE      = 0.450                     ;
 const float BLEACH        = 0.000                     ;
 
 // ── Ótica ──
-const float CLAREZA       = 0.240                     ;
+const float CLAREZA       = 0.260                     ;
 const float CLAREZA_RAIO  = 9.000                     ;
 const float LIMITE_CLAREZA = 3.500                     ;
-const float HALACAO       = 0.110                     ;  // a mais forte: chama nua atrás de vidro
+const float HALACAO       = 0.130                     ;  // a mais forte: chama nua atrás de vidro
 const float HAL_LIMIAR    = 0.680                     ;
 const float HAL_RAIO      = 22.000                    ;
 const vec3  HAL_TINT      = vec3(1.0000, 0.4800, 0.2000);
 const float ABERRACAO     = 0.450                     ;
-const float VINHETA       = 0.150                     ;
-const float VIN_RAIO      = 0.320                     ;
+const float VINHETA       = 0.220                     ;
+const float VIN_RAIO      = 0.300                     ;
 const float VIN_CROMA     = 0.040                     ;
 
 // ── Filme e painel ──
-const float GRAO          = 0.020                     ;
+const float GRAO          = 0.022                     ;
 const float PISO          = 0.000                     ;  // zero: o que salva a sombra é o pivô, não véu
 
 // ══════════════════════════════════════════════════════════════════════

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Shader de tela (hyprshade) no SUPER+ALT+1: gira forza -> lies-of-p -> vibrance -> forza.
+#
+#   shader-ciclo           passa para o próximo
+#   shader-ciclo <nome>    aplica esse direto
+#
+# O forza é o padrão ao entrar e ao recarregar o Hyprland (autostart.lua).
+# Os shaders ficam em ~/.config/hypr/shaders (links para config/hypr/shaders
+# deste repositório); o vibrance vem com o hyprshade.
+#
+# O lies-of-p borra (halação e clareza leem os vizinhos do pixel). Com o
+# damage tracking ligado, o Hyprland só redesenha o retângulo que mudou e o
+# borrão deixa mancha parada no desktop, então ele desliga enquanto esse
+# shader está ativo. Em jogo de tela cheia não custa nada: a tela inteira
+# muda todo quadro. Os outros devolvem o padrão (2). Ver bin/rice-shader.
+
+set -uo pipefail
+
+ORDEM=(forza lies-of-p vibrance)
+
+if [[ $# -gt 0 ]]; then
+    prox=$1
+else
+    atual=$(hyprshade current 2>/dev/null || true)
+    prox=${ORDEM[0]}
+    for i in "${!ORDEM[@]}"; do
+        if [[ ${ORDEM[$i]} == "$atual" ]]; then
+            prox=${ORDEM[$(( (i + 1) % ${#ORDEM[@]} ))]}
+            break
+        fi
+    done
+fi
+
+if ! hyprshade on "$prox" >/dev/null 2>&1; then
+    notify-send -t 2500 "Shader" "não achei o shader $prox" 2>/dev/null
+    exit 1
+fi
+
+# Erro de compilação do shader aparece no configerrors, não no terminal.
+erros=$(hyprctl configerrors 2>/dev/null | grep -v '^no errors' | head -3)
+if [[ -n $erros ]]; then
+    echo "shader-ciclo: o Hyprland recusou $prox:" >&2
+    echo "$erros" >&2
+    hyprshade on "${ORDEM[0]}" >/dev/null 2>&1
+    prox=${ORDEM[0]}
+    notify-send -t 2500 "Shader" "erro no shader, voltei para ${ORDEM[0]}" 2>/dev/null
+fi
+
+case $prox in
+    lies-of-p) dano=0 ;;
+    *)         dano=2 ;;
+esac
+hyprctl eval "hl.config({ debug = { damage_tracking = $dano } })" >/dev/null 2>&1
+
+notify-send -t 1500 "Shader" "$prox" 2>/dev/null
+echo "$prox"
