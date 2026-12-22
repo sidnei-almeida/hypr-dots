@@ -4,13 +4,9 @@
 #   jogo   = 60 Hz (59,97) + FreeSync desligado: jogo travado a 60 fps fica liso na tela e na gravação,
 #            e o painel VA não pisca quando o FPS cai.
 #            O fundo animado (owe) fica pausado, sem gastar GPU; o modo normal volta a animar.
-#   tv     = 1920x1080 @ 60 Hz, para o Steam Link na TV (16:9): o jogo renderiza em 16:9 e enche a tela,
-#            em vez de chegar como 3440x1440 encolhido (1920x804 com faixas pretas). Quem liga e desliga
-#            é o steamlink-tv, que lê o log de streaming do Steam. Enquanto está em tv, "jogo" e "normal"
-#            não mexem no monitor (o jogo-60hz não estraga o stream); "toggle" (SUPER+ALT+4) sai do modo tv.
 # Atalho: SUPER+ALT+4 (~/.config/hypr/bindings.lua).
 # Steam: o jogo-60hz põe o modo jogo ao abrir e volta ao normal ao fechar.
-# Uso: monitor-modo [toggle|jogo|normal|tv|sai-tv|status] [-q]   (-q = sem aviso na tela)
+# Uso: monitor-modo [toggle|jogo|normal|status] [-q]   (-q = sem aviso na tela)
 # Muda só em tempo real: um reload do Hyprland (salvar um arquivo em ~/.config/hypr) volta ao normal.
 # Não troque de modo no meio de uma gravação de gameplay.
 
@@ -22,8 +18,6 @@ posicao="0x0"
 hz_normal="100"
 vrr_normal="2"
 hz_jogo="59.97"
-resolucao_tv="1920x1080"
-hz_tv="60"
 tempo_aviso=4000   # ms que o aviso fica na tela
 id_aviso="${XDG_RUNTIME_DIR:-/tmp}/monitor-modo.aviso"   # o aviso novo substitui o anterior em vez de empilhar
 
@@ -40,46 +34,32 @@ acao="${1:-toggle}"
 quieto=0
 [[ " $* " == *" -q "* ]] && quieto=1
 
-# Modo pelo estado real do monitor: largura 1920 = tv; abaixo de 80 Hz = jogo; senão normal.
-ler_modo() {
-  hyprctl monitors -j | jq -r --arg s "$saida" '.[] | select(.name == $s) |
-    if .width == 1920 then "tv" elif .refreshRate < 80 then "jogo" else "normal" end'
-}
 hz_atual=$(hyprctl monitors -j | jq -r --arg s "$saida" '.[] | select(.name == $s) | .refreshRate')
 if [[ -z $hz_atual ]]; then
   avisar "󰍹" normal "Monitor não encontrado" "A saída $saida não está conectada. Nada foi alterado."
   exit 1
 fi
-modo_atual=$(ler_modo)
+modo_atual=$(awk -v h="$hz_atual" 'BEGIN { print (h < 80) ? "jogo" : "normal" }')
 
 case $acao in
   status) echo "$modo_atual ($hz_atual Hz)"; exit 0 ;;
-  toggle) [[ $modo_atual == jogo || $modo_atual == tv ]] && destino=normal || destino=jogo ;;
-  jogo|normal)
-    if [[ $modo_atual == tv ]]; then
-      echo "monitor-modo: em modo tv (Steam Link), $acao ignorado" >&2; exit 0
-    fi
-    destino=$acao ;;
-  tv) destino=tv ;;
-  sai-tv) [[ $modo_atual == tv ]] || exit 0; destino=normal ;;
-  *) echo "uso: monitor-modo [toggle|jogo|normal|tv|sai-tv|status] [-q]" >&2; exit 2 ;;
+  toggle) [[ $modo_atual == jogo ]] && destino=normal || destino=jogo ;;
+  jogo|normal) destino=$acao ;;
+  *) echo "uso: monitor-modo [toggle|jogo|normal|status] [-q]" >&2; exit 2 ;;
 esac
 
-res=$resolucao
-if [[ $destino == tv ]]; then
-  res=$resolucao_tv; hz=$hz_tv; vrr=0; icone="󰔂"; titulo="Modo TV ativado"; detalhe="1920x1080 · 60 Hz · Steam Link"
-elif [[ $destino == jogo ]]; then
+if [[ $destino == jogo ]]; then
   hz=$hz_jogo; vrr=0; icone="󰊴"; titulo="Modo jogo ativado"; detalhe="60 Hz · FreeSync desligado · fundo pausado"
 else
   hz=$hz_normal; vrr=$vrr_normal; icone="󰍹"; titulo="Modo normal ativado"; detalhe="100 Hz · FreeSync ligado"
 fi
 
-hyprctl eval "hl.config({ misc = { vrr = $vrr } }) hl.monitor({ output = \"$saida\", mode = \"$res@$hz\", position = \"$posicao\", scale = 1 })" >/dev/null
+hyprctl eval "hl.config({ misc = { vrr = $vrr } }) hl.monitor({ output = \"$saida\", mode = \"$resolucao@$hz\", position = \"$posicao\", scale = 1 })" >/dev/null
 
 # Confere se o monitor realmente mudou antes de avisar (a troca leva um instante; espera até 2 s).
 for _ in {1..20}; do
   hz_novo=$(hyprctl monitors -j | jq -r --arg s "$saida" '.[] | select(.name == $s) | .refreshRate')
-  modo_novo=$(ler_modo)
+  modo_novo=$(awk -v h="${hz_novo:-0}" 'BEGIN { print (h < 80) ? "jogo" : "normal" }')
   [[ $modo_novo == "$destino" ]] && break
   sleep 0.1
 done
@@ -90,7 +70,7 @@ fi
 
 # Fundo animado: pausado no modo jogo (não decodifica nem desenha quadros), animado no normal.
 if command -v owe >/dev/null; then
-  if [[ $destino != normal ]]; then owe pause >/dev/null 2>&1; else owe resume >/dev/null 2>&1; fi
+  if [[ $destino == jogo ]]; then owe pause >/dev/null 2>&1; else owe resume >/dev/null 2>&1; fi
 fi
 
 (( quieto )) || avisar "$icone" low "$titulo" "$detalhe"
