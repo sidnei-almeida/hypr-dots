@@ -1,0 +1,12 @@
+[Unit]
+Description=Steam Link na TV: monitor em 1920x1080 durante o streaming
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/steamlink-tv
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

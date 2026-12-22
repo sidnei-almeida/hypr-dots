@@ -1,0 +1,12 @@
+#!/bin/bash
+# Roda um jogo com o monitor no modo jogo (60 Hz, FreeSync desligado) e volta ao normal quando ele fecha.
+# Steam, opções de inicialização:  ... /home/a1rm4x/.local/bin/jogo-60hz gamescope ... -- %command%
+# Os modos ficam em ~/.local/bin/monitor-modo (atalho SUPER+ALT+4).
+
+modo="$HOME/.local/bin/monitor-modo"
+
+"$modo" jogo -q
+trap '"$modo" normal -q' EXIT
+trap 'exit 143' TERM INT HUP
+
+"$@"
