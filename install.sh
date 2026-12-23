@@ -167,6 +167,12 @@ if [[ -f $REPO/config/Code/User/settings.json ]]; then
         ligar "$REPO/config/Code/User/keybindings.json" "$HOME/.config/Code/User/keybindings.json"
 fi
 
+# Skills do Claude Code: uma a uma, porque `~/.claude/skills` também guarda
+# as do Omarchy e as sincronizadas.
+for s in "$REPO"/config/claude/skills/*/; do
+    ligar "${s%/}" "$HOME/.claude/skills/$(basename "$s")"
+done
+
 # ── Papéis de parede ────────────────────────────────────────────
 if (( ! SEM_PAPEIS )); then
     etapa "Papéis de parede"
