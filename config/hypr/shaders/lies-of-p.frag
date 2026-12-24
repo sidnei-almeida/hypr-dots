@@ -54,41 +54,44 @@ out vec4 fragColor;
 //   3. O tom com máscara de croma (lift e gama azuis): a névoa cruza o
 //      limiar em alguns pontos e em outros não, e isso desenha mancha.
 //
-// Agora a curva age mais na luminância, e a cor é graduada em OKLab, matiz
-// por matiz (ver `krat`). O preto fundo, a clareza, a halação, a vinheta e o
-// grão continuam.
+// ── Revisão 2026-12-24 (final): pesquisa, e um quadro real do jogo ──
+// As duas tentativas do mesmo dia graduavam por FAIXA DE MATIZ e cortavam o
+// azul com 95 graus de largura. A névoa verde-água das carcaças (matiz ~195)
+// caía a menos da metade do croma e ficava cinza ao lado do resto.
 //
-// Segunda passada, no mesmo dia: a primeira apagou demais. O pedido era cor
-// MAIS viva (vermelho mais vermelho) com o preto neutro. Por isso o vermelho
-// tem família própria, o quente subiu e o azul some só na SOMBRA. Medido:
-// sombra azulada em até 94% -> menos de 1%, vermelho acima do jogo original.
+// A ordem agora é a de mesa de cor: primeiro neutraliza, depois dá o visual.
+//   tirar_veu  tira da sombra só o azul FRACO (limiar macio no eixo b do
+//              OKLab), antes do contraste, sem tocar em verde nem em ergo;
+//   krat       vibrance em OKLab com o mesmo ganho para todos os matizes, e um
+//              pouco a mais para o vermelho.
+// O pé da curva abriu (0.690 -> 0.600): no quadro real, 17% da tela ia a preto.
+//
+// Teste de regressão: o ganho de croma varrendo o matiz tem de ficar parecido
+// em toda a roda, menos no azul fraco e escuro.
 
 // ── Exposição e curva ──
 const float EXPOSICAO     = 1.000;
-const float CONTRASTE     = 1.420;
+const float CONTRASTE     = 1.360;
 const float PIVO          = 0.588;
 const float CALCANHAR     = 0.022;
-const float ABERTURA_PE   = 0.690;
+const float ABERTURA_PE   = 0.600;
 const float JOELHO        = 0.870;
-const float CURVA_POR_CANAL = 0.400;  // 1 = contraste por canal (satura junto), 0 = só na luminância
+const float CURVA_POR_CANAL = 0.650;  // 1 = contraste por canal (satura junto), 0 = só na luminância
 
 // ── Cor: ganho das altas luzes (lift e gama neutros: a sombra não leva tinta) ──
 const vec3  LIFT          = vec3(0.0);
 const vec3  GAMA          = vec3(1.0);
 const vec3  GANHO         = vec3(1.0350, 1.0000, 0.9300);  // lampião a gás
 
-// ── Cor por matiz, em OKLab ──
-const float VERMELHO      = 1.650;  // sangue, veludo, olho de boneco: a cor mais forte do quadro
-const float VERMELHO_PURO = 0.150;  // quanto o vermelho alaranjado volta para o puro; alto demais mancha o laranja
-const float QUENTE_FRACO  = 1.800;  // latão, couro, madeira e pele com pouca cor
-const float QUENTE_FORTE  = 1.400;  // chama e ouro, que já chegam fortes
-const float VERDE         = 1.250;
-const float AZUL_FRACO    = 0.850;  // véu azul em pedra, névoa e céu
-const float AZUL_FORTE    = 1.450;  // ergo, raio, cristal
-const float AZUL_GIRO     = 0.080;  // rad, do anil para o aço
-const float AZUL_SOMBRA   = 0.050;  // o preto é preto: quase nenhum azul passa na sombra
-const float FERRUGEM      = 0.120;  // rad por unidade de L: quente escuro vai a ferrugem, claro a ouro
-const float SOMBRA_CROMA  = 0.850;  // croma que sobra no preto, fora o azul
+// ── Véu azul (sai ANTES do contraste) ──
+const float VEU_SOMBRA    = 0.050;  // quanto azul fraco sai da sombra, em unidades de b do OKLab
+const float VEU_LUZ       = 0.006;  // e das luzes: quase nada, o céu continua frio
+
+// ── Cor viva, igual para TODOS os matizes ──
+const float VIVO_FRACO    = 1.650;  // ganho de quem tem pouca cor
+const float VIVO_FORTE    = 1.350;  // ganho de quem já tem muita
+const float VERMELHO      = 1.150;  // um pouco a mais para o vermelho, por cima do ganho
+const float SOMBRA_CROMA  = 0.900;  // croma que sobra no preto
 const float CROMA_JOELHO  = 0.165;  // daqui para cima a cor comprime
 const float CROMA_TETO    = 0.280;  // e nunca passa daqui
 const float DENSIDADE     = 0.040;  // cor cheia escurece, como corante em filme
@@ -446,45 +449,50 @@ float familia(vec2 n, float graus, float largura) {
     return smoothstep(cos(radians(largura)), 1.0, dot(n, vec2(cos(r), sin(r))));
 }
 
-// A paleta de Krat: preto neutro, latão, ferrugem, vermelho vivo e o azul só
-// onde ele é luz de verdade (ergo, raio). Cada família tem a própria regra.
+// Tira o véu azul da sombra sem apagar cor. Não é dessaturação: é um limiar
+// macio só no lado azul do eixo b. O primeiro tanto de azul some e o resto
+// passa, então pedra azulada vira cinza e ergo continua azul. Quem tem verde ou
+// vermelho de verdade (|a| alto) ou muita cor fica de fora: a versão anterior
+// cortava uma FAIXA DE MATIZ, e a névoa verde-água das carcaças ia junto.
+vec3 tirar_veu(vec3 c) {
+    vec3 o = para_oklab(c);
+    float t = mix(VEU_SOMBRA, VEU_LUZ, smoothstep(0.300, 0.650, o.x));
+    t *= 1.0 - smoothstep(0.016, 0.038, abs(o.y));
+    t *= 1.0 - smoothstep(0.035, 0.090, length(o.yz));
+    float x = max(-o.z, 0.0);
+    float r = sqrt(x * x + t * t) - t;
+    // Só no azul quase puro o verde vai junto, senão o céu cinza sai esverdeado.
+    float puro = smoothstep(0.650, 0.920, x / max(length(o.yz), 1e-5));
+    o.y *= mix(1.0, r / max(x, 1e-5), puro);
+    o.z = max(o.z, 0.0) - r;
+    return max(do_oklab(o), 0.0);
+}
+
+// Cor viva. O ganho depende de QUANTA cor o pixel tem, nunca de qual: é o que
+// impede um matiz de ficar cinza ao lado dos outros. Só o vermelho leva extra.
 vec3 krat(vec3 c) {
     vec3 o = para_oklab(c);
     float C = length(o.yz);
     vec2  n = o.yz / max(C, 1e-5);
 
-    float azul     = familia(n, 262.0, 95.0);
-    float verde    = familia(n, 140.0, 50.0);
-    float quente   = familia(n,  66.0, 58.0);
-    float vermelho = familia(n,  20.0, 38.0);
-    float luz      = smoothstep(0.038, 0.090, C);  // azul que é luz, não véu
-
-    // Sombra: o azul some quase todo, o resto perde só um pouco de croma.
-    float k = mix(SOMBRA_CROMA, 1.0, smoothstep(0.060, 0.300, o.x));
-    float s = mix(AZUL_SOMBRA, 1.0, smoothstep(0.200, 0.440, o.x));
-    k *= mix(1.0, mix(s, 1.0, luz), azul);
-
-    k *= mix(1.0, mix(AZUL_FRACO, AZUL_FORTE, luz), azul);
-    k *= mix(1.0, VERDE, verde);
-    // Vermelho e quente se REVEZAM, não se multiplicam: somados, a faixa entre
-    // os dois estourava e desenhava mancha vermelha dentro do laranja.
-    float kq = mix(1.0, mix(QUENTE_FRACO, QUENTE_FORTE, smoothstep(0.020, 0.130, C)), quente);
-    k *= mix(kq, VERMELHO, vermelho * smoothstep(0.010, 0.050, C));
+    float k = mix(VIVO_FRACO, VIVO_FORTE, smoothstep(0.020, 0.140, C));
+    k = mix(1.0, k, smoothstep(0.002, 0.010, C));  // cinza puro não ganha cor
+    k *= mix(1.0, VERMELHO, familia(n, 22.0, 40.0) * smoothstep(0.010, 0.050, C));
+    k *= mix(SOMBRA_CROMA, 1.0, smoothstep(0.060, 0.300, o.x));
     C *= k;
 
     // Compressão: a cor se aproxima do teto em vez de estourar em chapado.
     float e = max(C - CROMA_JOELHO, 0.0);
     float f = CROMA_TETO - CROMA_JOELHO;
     C = min(C, CROMA_JOELHO) + f * (1.0 - exp(-e / f));
-
-    // Giro de matiz: anil vai a aço; quente escuro a ferrugem, claro a ouro.
-    float g = quente * (1.0 - vermelho) * FERRUGEM * (o.x - 0.50) - azul * AZUL_GIRO;
-    n = vec2(n.x * cos(g) - n.y * sin(g), n.x * sin(g) + n.y * cos(g));
-    // Vermelho: puxa a direção para o vermelho puro (26 graus em OKLab).
-    n = normalize(mix(n, vec2(0.8988, 0.4384), vermelho * VERMELHO_PURO));
-
     o.x *= 1.0 - DENSIDADE * smoothstep(0.100, 0.260, C);
-    return max(do_oklab(vec3(o.x, n * C)), 0.0);
+
+    // Fora do sRGB (o verde-água escuro chega lá logo): volta em direção ao
+    // cinza de mesma luz, o que mantém o matiz. Cortar o canal o mudaria.
+    vec3 r = do_oklab(vec3(o.x, n * C));
+    float y = max(dot(LUMA, r), 1e-6);
+    float m = min(r.r, min(r.g, r.b));
+    return m < 0.0 ? mix(vec3(y), r, y / (y - m)) : r;
 }
 
 void main() {
@@ -541,6 +549,12 @@ void main() {
     // ── 4. Halação ────────────────────────────────────────────────────
     c += halacao(largo, HAL_LIMIAR, HAL_TINT) * HALACAO;
 
+    // ── 4b. Véu azul ──────────────────────────────────────────────────
+    //
+    // Antes do contraste, porque é ele quem transforma azul fraco em mancha.
+    // Primeiro se acha o neutro, depois se dá o visual.
+    c = tirar_veu(max(c, 0.0));
+
     // ── 5. Contraste em log, e o pé que paga a conta dele ─────────────
     //
     // Na luminância, com um resto por canal. A escala f(Y)/Y muda a luz e
@@ -551,7 +565,7 @@ void main() {
     // ── 6. Luz do lampião ─────────────────────────────────────────────
     c = lgg(c, LIFT, GAMA, GANHO);
 
-    // ── 7. Cor por matiz ──────────────────────────────────────────────
+    // ── 7. Cor viva ──────────────────────────────────────────────────
     c = krat(c);
 
     // ── 8. Ombro e volta para espaço de tela ──────────────────────────
