@@ -24,13 +24,11 @@ out vec4 fragColor;
 // do outro. Em cor isso é uma coisa só — LAMPIÃO A GÁS contra PEDRA FRIA —
 // e é o eixo inteiro deste perfil.
 //
-// Ganho (1.070, 1.000, 0.870) é o gás: o vão vermelho-azul de 0.20 é o
-// maior do conjunto, empatado com o Alien. Lift com azul em 0.0038 contra
-// vermelho em 0.0010 é a pedra. O meio-tom fica quase neutro de propósito
-// (gama 1.000 / 0.996 / 1.004): em Krat a cor está nas FONTES de luz e no
-// que elas não alcançam, nunca no ar entre as duas.
+// O ganho quente nas altas luzes é o gás. A pedra é CINZA, e é por ser cinza
+// que a chama parece quente: em Krat a cor está nas FONTES de luz, nunca no
+// ar nem na sombra.
 //
-// HALAÇÃO em 0.11, com limiar 0.68, o mais baixo do conjunto — ou seja, ela
+// HALAÇÃO com limiar 0.68, o mais baixo do conjunto — ou seja, ela
 // pega mais cedo que as outras e espalha mais. Motivo: as fontes de luz de
 // Krat são chama nua atrás de vidro, e chama atrás de vidro é o caso em que
 // o halo é mais forte no mundo real. Sem isso o lampião vira um adesivo
@@ -43,56 +41,65 @@ out vec4 fragColor;
 // compensação de gama da tela, NÃO piso levantado — piso levantado põe véu
 // na tela inteira e ainda assim não devolve detalhe nenhum.
 //
-// Saturação das sombras em 0.86 efetivo (0.98 x 0.88): a pedra de Krat é
-// cinza, e sombra cinza é o que faz a chama parecer quente.
-
-// ── Revisão 2026-12-20: mais cinema, dark fantasy ──
-// Pedido: mais vibrante, pretos mais fundos, cara de filme. O que mudou:
-//   pé da curva 0.565 -> 0.720 e contraste 1.36 -> 1.42: o preto desce
-//     (sRGB 0.05 -> 0.035, era 0.061; 0.10 -> 0.077, era 0.098) e o meio-tom
-//     fica onde estava (0.45 -> 0.48). Ainda lê o inimigo no escuro.
-//   saturação 1.04 -> 1.08 e vibrance 0.33 -> 0.45, mas a sombra fica MAIS
-//     cinza (0.90): cor viva na chama e no sangue, pedra morta em volta.
-//   meio-tom levemente frio (gama azul 1.012) contra luz âmbar (ganho 1.08 /
-//     0.86): o contraste quente-frio do dark fantasy.
-//   vinheta 0.15 -> 0.22, halação 0.11 -> 0.13, clareza 0.24 -> 0.26.
-// A curva foi medida com tons neutros antes de ir para a tela.
+// ── Revisão 2026-12-24: cor por matiz, fim das manchas azuis ──
+// Pedido: menos azulão, sem mancha azulada, cor mais complexa. Medido nas
+// capturas oficiais do jogo, a versão de 2026-12-20 fazia a área azulada de
+// uma cena de céu cinza ir de 6% para 51% da tela. Eram três causas somadas:
+//
+//   1. O contraste por canal. Girar R, G e B separados em torno do pivô
+//      eleva a RAZÃO entre eles a 1.42: a pedra 10% azulada vira 15%.
+//   2. O vibrance da biblioteca. O sinal do coeficiente faz o peso valer
+//      1 + amt * (1 + croma), ou seja, ele realça MAIS o que já é saturado,
+//      o contrário do que o comentário de lá promete.
+//   3. O tom com máscara de croma (lift e gama azuis): a névoa cruza o
+//      limiar em alguns pontos e em outros não, e isso desenha mancha.
+//
+// Agora a curva age quase toda na luminância, e a cor é graduada em OKLab,
+// matiz por matiz (ver `krat`). O preto fundo, a clareza, a halação, a
+// vinheta e o grão continuam.
 
 // ── Exposição e curva ──
-const float EXPOSICAO     = 1.000                     ;
-const float CONTRASTE     = 1.420                     ;
-const float PIVO          = 0.588                     ;
-const float CALCANHAR     = 0.022                     ;
-const float ABERTURA_PE   = 0.720                     ;
-const float JOELHO        = 0.870                     ;
+const float EXPOSICAO     = 1.000;
+const float CONTRASTE     = 1.420;
+const float PIVO          = 0.588;
+const float CALCANHAR     = 0.022;
+const float ABERTURA_PE   = 0.690;
+const float JOELHO        = 0.870;
+const float CURVA_POR_CANAL = 0.400;  // 1 = contraste por canal (satura junto), 0 = só na luminância
 
-// ── Cor: lift/gama/ganho = sombras/meios/luzes ──
-const vec3  LIFT          = vec3(0.0002, 0.0006, 0.0014);  // a pedra fria de Krat
-const vec3  GAMA          = vec3(0.9900, 0.9980, 1.0120);  // meio-tom levemente frio contra a luz âmbar
-const vec3  GANHO         = vec3(1.0800, 1.0000, 0.8600);  // lampião a gás
+// ── Cor: ganho das altas luzes (lift e gama neutros: a sombra não leva tinta) ──
+const vec3  LIFT          = vec3(0.0);
+const vec3  GAMA          = vec3(1.0);
+const vec3  GANHO         = vec3(1.0350, 1.0000, 0.9300);  // lampião a gás
 
-// ── Croma ──
-const float SATURACAO     = 1.080                     ;
-const float SAT_SOMBRA    = 0.900                     ;
-const float VIBRANCE      = 0.450                     ;
-const float BLEACH        = 0.000                     ;
+// ── Cor por matiz, em OKLab ──
+const float AZUL_FRACO    = 0.700;  // véu azul em pedra, névoa e céu: perde um terço do croma
+const float AZUL_FORTE    = 1.050;  // ergo, raio, cristal: continuam azuis e vivos
+const float AZUL_GIRO     = 0.120;  // rad, do anil para o aço
+const float VERDE         = 1.000;  // 1 = folhagem como o jogo mandou
+const float QUENTE        = 1.450;  // latão, couro, madeira e pele com pouca cor ganham corpo
+const float FERRUGEM      = 0.300;  // rad por unidade de L: quente escuro vai a ferrugem, claro a ouro
+const float SOMBRA_CROMA  = 0.650;  // croma que sobra no preto
+const float CROMA_JOELHO  = 0.130;  // daqui para cima a cor comprime
+const float CROMA_TETO    = 0.230;  // e nunca passa daqui
+const float DENSIDADE     = 0.070;  // cor cheia escurece, como corante em filme
 
 // ── Ótica ──
-const float CLAREZA       = 0.260                     ;
-const float CLAREZA_RAIO  = 9.000                     ;
-const float LIMITE_CLAREZA = 3.500                     ;
-const float HALACAO       = 0.130                     ;  // a mais forte: chama nua atrás de vidro
-const float HAL_LIMIAR    = 0.680                     ;
-const float HAL_RAIO      = 22.000                    ;
-const vec3  HAL_TINT      = vec3(1.0000, 0.4800, 0.2000);
-const float ABERRACAO     = 0.450                     ;
-const float VINHETA       = 0.220                     ;
-const float VIN_RAIO      = 0.300                     ;
-const float VIN_CROMA     = 0.040                     ;
+const float CLAREZA       = 0.260;
+const float CLAREZA_RAIO  = 9.000;
+const float LIMITE_CLAREZA = 3.500;
+const float HALACAO       = 0.110;  // chama nua atrás de vidro
+const float HAL_LIMIAR    = 0.680;
+const float HAL_RAIO      = 22.000;
+const vec3  HAL_TINT      = vec3(1.0000, 0.5600, 0.3000);
+const float ABERRACAO     = 0.450;
+const float VINHETA       = 0.220;
+const float VIN_RAIO      = 0.300;
+const float VIN_CROMA     = 0.040;
 
 // ── Filme e painel ──
-const float GRAO          = 0.022                     ;
-const float PISO          = 0.000                     ;  // zero: o que salva a sombra é o pivô, não véu
+const float GRAO          = 0.022;
+const float PISO          = 0.000;  // zero: o que salva a sombra é o pivô, não véu
 
 // ══════════════════════════════════════════════════════════════════════
 //  BIBLIOTECA — idêntica, byte a byte, nos sete perfis.
@@ -394,6 +401,75 @@ float ruido(vec2 p) {
 //  FIM DA BIBLIOTECA
 // ══════════════════════════════════════════════════════════════════════
 
+// ── Só deste perfil ───────────────────────────────────────────────────
+
+// Curva inteira (contraste em log + pé) numa cor ou, com vec3(Y), na luz.
+vec3 curva(vec3 c) {
+    return pe(do_log(contraste(para_log(c), CONTRASTE, PIVO)), CALCANHAR, ABERTURA_PE);
+}
+
+// OKLab: L é a claridade percebida e o ângulo de (a, b) é o matiz. Mexer em
+// um não arrasta o outro, que é o que permite tirar o azul sem escurecer.
+vec3 para_oklab(vec3 c) {
+    vec3 q = vec3(dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)),
+                  dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)),
+                  dot(c, vec3(0.0883024619, 0.2817188376, 0.6299787005)));
+    q = pow(max(q, 0.0), vec3(1.0 / 3.0));
+    return vec3(dot(q, vec3(0.2104542553,  0.7936177850, -0.0040720468)),
+                dot(q, vec3(1.9779984951, -2.4285922050,  0.4505937099)),
+                dot(q, vec3(0.0259040371,  0.7827717662, -0.8086757660)));
+}
+
+vec3 do_oklab(vec3 o) {
+    vec3 q = vec3(o.x + 0.3963377774 * o.y + 0.2158037573 * o.z,
+                  o.x - 0.1055613458 * o.y - 0.0638541728 * o.z,
+                  o.x - 0.0894841775 * o.y - 1.2914855480 * o.z);
+    q = q * q * q;
+    return vec3(dot(q, vec3( 4.0767416621, -3.3077115913,  0.2309699292)),
+                dot(q, vec3(-1.2684380046,  2.6097574011, -0.3413193965)),
+                dot(q, vec3(-0.0041960863, -0.7034186147,  1.7076147010)));
+}
+
+// Peso de um pixel numa família de matiz: 1 no centro, 0 fora da largura,
+// sem degrau. `n` é a direção (cos, sin) do matiz do pixel.
+float familia(vec2 n, float graus, float largura) {
+    float r = radians(graus);
+    return smoothstep(cos(radians(largura)), 1.0, dot(n, vec2(cos(r), sin(r))));
+}
+
+// A paleta de Krat: pedra cinza, latão, ferrugem, sangue e o azul só onde
+// ele é luz de verdade (ergo, raio). Cada família tem a própria regra.
+vec3 krat(vec3 c) {
+    vec3 o = para_oklab(c);
+    float C = length(o.yz);
+    vec2  n = o.yz / max(C, 1e-5);
+
+    float azul   = familia(n, 262.0, 85.0);
+    float verde  = familia(n, 145.0, 50.0);
+    float quente = familia(n,  62.0, 60.0);
+
+    // Azul: o véu fraco perde croma, a luz azul de verdade não.
+    float k = mix(1.0, mix(AZUL_FRACO, AZUL_FORTE, smoothstep(0.040, 0.100, C)), azul);
+    k *= mix(1.0, VERDE, verde);
+    // Quente: realça só o que tem pouca cor. O que já é laranja fica como está.
+    k *= mix(1.0, mix(QUENTE, 1.0, smoothstep(0.030, 0.150, C)), quente);
+    // Sombra perde croma, como no pé da curva do filme.
+    k *= mix(SOMBRA_CROMA, 1.0, smoothstep(0.060, 0.340, o.x));
+    C *= k;
+
+    // Compressão: a cor se aproxima do teto em vez de estourar em chapado.
+    float e = max(C - CROMA_JOELHO, 0.0);
+    float f = CROMA_TETO - CROMA_JOELHO;
+    C = min(C, CROMA_JOELHO) + f * (1.0 - exp(-e / f));
+
+    // Giro de matiz: anil vai a aço; quente escuro a ferrugem, claro a ouro.
+    float g = quente * FERRUGEM * (o.x - 0.55) - azul * AZUL_GIRO;
+    n = vec2(n.x * cos(g) - n.y * sin(g), n.x * sin(g) + n.y * cos(g));
+
+    o.x *= 1.0 - DENSIDADE * smoothstep(0.060, 0.200, C);
+    return max(do_oklab(vec3(o.x, n * C)), 0.0);
+}
+
 void main() {
     vec2 uv = v_texcoord;
 
@@ -449,29 +525,22 @@ void main() {
     c += halacao(largo, HAL_LIMIAR, HAL_TINT) * HALACAO;
 
     // ── 5. Contraste em log, e o pé que paga a conta dele ─────────────
-    c = do_log(contraste(para_log(c), CONTRASTE, PIVO));
-    c = pe(c, CALCANHAR, ABERTURA_PE);
+    //
+    // Na luminância, com um resto por canal. A escala f(Y)/Y muda a luz e
+    // preserva a razão entre os canais, então a sombra desce sem ganhar cor.
+    float y = max(dot(LUMA, c), 1e-5);
+    c = mix(c * (curva(vec3(y)).r / y), curva(c), CURVA_POR_CANAL);
 
-    // ── 6. Cor: três vias ─────────────────────────────────────────────
+    // ── 6. Luz do lampião ─────────────────────────────────────────────
     c = lgg(c, LIFT, GAMA, GANHO);
 
-    // ── 7. Croma ──────────────────────────────────────────────────────
-    //
-    // Saturação global primeiro, depois um segundo passe SÓ nas sombras.
-    // Filme perde croma no pé da curva, e é isso que separa sombra de
-    // cinema de sombra de videogame: no jogo a sombra continua colorida,
-    // só que escura, o que o olho lê como plástico.
-    c = saturacao(c, SATURACAO);
-    float peso_sombra = 1.0 - smoothstep(0.0, LIMIAR_SOMBRA, dot(LUMA, c));
-    c = mix(c, saturacao(c, SATURACAO * SAT_SOMBRA), peso_sombra);
+    // ── 7. Cor por matiz ──────────────────────────────────────────────
+    c = krat(c);
 
     // ── 8. Ombro e volta para espaço de tela ──────────────────────────
     c = para_srgb(ombro(c, JOELHO));
 
     // ── 9. Acabamento em espaço de tela ───────────────────────────────
-    c = mix(c, sobrepor(c, vec3(dot(LUMA, c))), BLEACH);
-    c = vibrance(c, VIBRANCE);
-
     float v = vinheta(uv, VINHETA, VIN_RAIO);
     c = saturacao(c, mix(1.0 - VIN_CROMA, 1.0, v)) * v;
 
