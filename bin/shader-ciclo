@@ -27,7 +27,7 @@ declare -A TITULO=(
 )
 declare -A EXPLICA=(
     [forza]="Nitidez, cor viva e contraste leve. O padrão."
-    [lies-of-p]="Dark fantasy: todas as cores vivas, sombra neutra sem azul, preto fundo."
+    [lies-of-p]="Dark fantasy: todas as cores vivas, azul e verde inclusive, preto fundo."
     [vibrance]="Só cor mais viva, sem mexer no contraste."
 )
 

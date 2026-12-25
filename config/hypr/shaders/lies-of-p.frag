@@ -66,8 +66,18 @@ out vec4 fragColor;
 //              pouco a mais para o vermelho.
 // O pé da curva abriu (0.690 -> 0.600): no quadro real, 17% da tela ia a preto.
 //
-// Teste de regressão: o ganho de croma varrendo o matiz tem de ficar parecido
-// em toda a roda, menos no azul fraco e escuro.
+// ── Revisão 2026-12-25: azul e verde de volta ──
+// Ainda saía cinza onde o jogo é azul. O véu ia até L 0.65 e deixava 10% a 60%
+// da cor do azul fraco. Medido em quadros reais da Estação de Krat, o azul da
+// noite mora em L 0.12-0.24 com croma ~0.008: era exatamente o que sumia.
+//   · o véu agora só pega o quase preto (some em L 0.14);
+//   · verde e verde-água ganham um extra (FRIO), como o vermelho já tinha;
+//   · cor escura que não cabe no sRGB vira um pouco de luz (LUZ_DA_COR) em vez
+//     de perder croma;
+//   · o ganho do lampião tira menos azul das luzes (0.93 -> 0.965).
+//
+// Teste de regressão (tools/shader-teste/varre.py): nenhum matiz pode ter ganho
+// de croma abaixo de ~1, nem no escuro nem com pouca cor.
 
 // ── Exposição e curva ──
 const float EXPOSICAO     = 1.000;
@@ -81,16 +91,19 @@ const float CURVA_POR_CANAL = 0.650;  // 1 = contraste por canal (satura junto),
 // ── Cor: ganho das altas luzes (lift e gama neutros: a sombra não leva tinta) ──
 const vec3  LIFT          = vec3(0.0);
 const vec3  GAMA          = vec3(1.0);
-const vec3  GANHO         = vec3(1.0350, 1.0000, 0.9300);  // lampião a gás
+const vec3  GANHO         = vec3(1.0250, 1.0000, 0.9650);  // lampião a gás
 
 // ── Véu azul (sai ANTES do contraste) ──
-const float VEU_SOMBRA    = 0.050;  // quanto azul fraco sai da sombra, em unidades de b do OKLab
-const float VEU_LUZ       = 0.006;  // e das luzes: quase nada, o céu continua frio
+const float VEU_SOMBRA    = 0.012;  // quanto azul fraco sai do quase preto, em unidades de b do OKLab
+const float VEU_INI       = 0.060;  // até esta claridade o véu sai inteiro
+const float VEU_FIM       = 0.140;  // daqui para cima não sai nada: céu, pedra fria e névoa ficam azuis
 
 // ── Cor viva, igual para TODOS os matizes ──
 const float VIVO_FRACO    = 1.650;  // ganho de quem tem pouca cor
 const float VIVO_FORTE    = 1.350;  // ganho de quem já tem muita
 const float VERMELHO      = 1.150;  // um pouco a mais para o vermelho, por cima do ganho
+const float FRIO          = 1.200;  // e para verde e verde-água, fora do preto; o azul puro já fica igual aos outros
+const float LUZ_DA_COR    = 0.600;  // cor que não cabe no sRGB vira luz em vez de virar cinza
 const float SOMBRA_CROMA  = 0.900;  // croma que sobra no preto
 const float CROMA_JOELHO  = 0.165;  // daqui para cima a cor comprime
 const float CROMA_TETO    = 0.280;  // e nunca passa daqui
@@ -449,16 +462,16 @@ float familia(vec2 n, float graus, float largura) {
     return smoothstep(cos(radians(largura)), 1.0, dot(n, vec2(cos(r), sin(r))));
 }
 
-// Tira o véu azul da sombra sem apagar cor. Não é dessaturação: é um limiar
+// Tira o véu azul do quase preto sem apagar cor. Não é dessaturação: é um limiar
 // macio só no lado azul do eixo b. O primeiro tanto de azul some e o resto
-// passa, então pedra azulada vira cinza e ergo continua azul. Quem tem verde ou
+// passa, então o preto fica neutro e a pedra fria da noite continua azul. Quem tem verde ou
 // vermelho de verdade (|a| alto) ou muita cor fica de fora: a versão anterior
 // cortava uma FAIXA DE MATIZ, e a névoa verde-água das carcaças ia junto.
 vec3 tirar_veu(vec3 c) {
     vec3 o = para_oklab(c);
-    float t = mix(VEU_SOMBRA, VEU_LUZ, smoothstep(0.300, 0.650, o.x));
+    float t = VEU_SOMBRA * (1.0 - smoothstep(VEU_INI, VEU_FIM, o.x));
     t *= 1.0 - smoothstep(0.016, 0.038, abs(o.y));
-    t *= 1.0 - smoothstep(0.035, 0.090, length(o.yz));
+    t *= 1.0 - smoothstep(0.020, 0.050, length(o.yz));
     float x = max(-o.z, 0.0);
     float r = sqrt(x * x + t * t) - t;
     // Só no azul quase puro o verde vai junto, senão o céu cinza sai esverdeado.
@@ -469,7 +482,8 @@ vec3 tirar_veu(vec3 c) {
 }
 
 // Cor viva. O ganho depende de QUANTA cor o pixel tem, nunca de qual: é o que
-// impede um matiz de ficar cinza ao lado dos outros. Só o vermelho leva extra.
+// impede um matiz de ficar cinza ao lado dos outros. Vermelho e verde levam um
+// extra; nenhum matiz leva corte.
 vec3 krat(vec3 c) {
     vec3 o = para_oklab(c);
     float C = length(o.yz);
@@ -478,6 +492,7 @@ vec3 krat(vec3 c) {
     float k = mix(VIVO_FRACO, VIVO_FORTE, smoothstep(0.020, 0.140, C));
     k = mix(1.0, k, smoothstep(0.002, 0.010, C));  // cinza puro não ganha cor
     k *= mix(1.0, VERMELHO, familia(n, 22.0, 40.0) * smoothstep(0.010, 0.050, C));
+    k *= mix(1.0, FRIO, familia(n, 170.0, 80.0) * smoothstep(0.080, 0.220, o.x));
     k *= mix(SOMBRA_CROMA, 1.0, smoothstep(0.060, 0.300, o.x));
     C *= k;
 
@@ -488,11 +503,13 @@ vec3 krat(vec3 c) {
     o.x *= 1.0 - DENSIDADE * smoothstep(0.100, 0.260, C);
 
     // Fora do sRGB (o verde-água escuro chega lá logo): volta em direção ao
-    // cinza de mesma luz, o que mantém o matiz. Cortar o canal o mudaria.
+    // cinza de mesma luz, o que mantém o matiz. Cortar o canal o mudaria. O que
+    // não coube volta como luz: mais claro, o mesmo matiz aceita mais cor.
     vec3 r = do_oklab(vec3(o.x, n * C));
     float y = max(dot(LUMA, r), 1e-6);
     float m = min(r.r, min(r.g, r.b));
-    return m < 0.0 ? mix(vec3(y), r, y / (y - m)) : r;
+    float s = m < 0.0 ? y / (y - m) : 1.0;  // quanto da cor coube
+    return mix(vec3(y), r, s) * (1.0 + LUZ_DA_COR * (1.0 - s));
 }
 
 void main() {
