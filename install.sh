@@ -163,6 +163,15 @@ if command -v omarchy >/dev/null 2>&1; then
     ligar "$REPO/config/systemd/wallpaper-cores.service" "$HOME/.config/systemd/user/wallpaper-cores.service"
     exec_ou_mostra systemctl --user enable wallpaper-cores.service || \
         aviso "wallpaper-cores não ligou: systemctl --user enable --now wallpaper-cores"
+
+    # Plugins da barra do Omarchy.
+    for p in "$REPO"/config/omarchy/plugins/*/; do
+        id="$(basename "$p")"
+        ligar "${p%/}" "$HOME/.config/omarchy/plugins/$id"
+        exec_ou_mostra omarchy-shell shell rescanPlugins || true
+        exec_ou_mostra omarchy plugin enable "$id" || \
+            aviso "$id não ligou: omarchy plugin enable $id"
+    done
 fi
 
 # VSCode: só os dois arquivos que são seus. O resto de ~/.config/Code é
