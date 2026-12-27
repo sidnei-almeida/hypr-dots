@@ -1,0 +1,117 @@
+# Cores de cada wallpaper do tema Coppernight, escolhidas a olho em 2026-12-27.
+#
+# accent  = borda da janela, barra, cursor, seleção
+# detalhe = azul do terminal (pastas, links)
+# apoio   = ciano do terminal
+#
+# São as cores da foto. O wallpaper-cores ainda suaviza cada uma, para ficar no
+# mesmo tom apagado do Coppernight. Wallpaper que não está aqui tem a cor
+# calculada na hora. "original = true" usa o Coppernight sem mudar nada.
+
+["cat-her-bike-the-sunset-xk.jpg"]
+original = true
+
+["anime-girl-at-bandoned-station-kx.jpg"]
+accent = "#d9825f"   # nuvens do pôr do sol
+detalhe = "#8d7aa8"  # céu roxo
+apoio = "#e5a055"    # placa
+
+["anime-girl-grocery-store-meme-8k-gi.jpg"]
+accent = "#c98444"   # caixas
+detalhe = "#3f9a9a"  # etiquetas verde-água
+apoio = "#c79a55"
+
+["cat-girl-lake-trees-white-hoodie-mountains-10k-eh.jpg"]
+accent = "#7d9db8"   # montanhas na névoa
+detalhe = "#a09cc0"  # céu
+apoio = "#c79a80"    # luzes na margem
+
+["love-live-superstar-8e.jpg"]
+accent = "#c99c90"   # cabelo rosado
+detalhe = "#9aa58a"  # folhas
+apoio = "#c49f52"
+
+["obito-uchiha-8k-bw.jpg"]
+accent = "#d9503f"   # letras vermelhas
+detalhe = "#c39d7c"  # máscara
+apoio = "#7d9aa3"
+
+["obito-uchiha-fate-rk.jpg"]
+accent = "#dd4a3a"   # espiral
+detalhe = "#e1b977"  # máscara dourada
+apoio = "#5f9c94"    # fundo verde
+
+["rina-hoshizawa-the-sky-took-the-long-way-home-wq.jpg"]
+accent = "#a98cd6"   # cometa
+detalhe = "#5fa3d0"
+apoio = "#d98a9a"    # horizonte
+
+["Character with Glowing Eyes and Katana.jpg"]
+accent = "#7fb3cc"   # luz fria
+detalhe = "#c98263"  # olhos em brasa
+apoio = "#8fc4cf"
+
+["Elaina the Witch.jpg"]
+accent = "#dfa592"   # céu pêssego
+detalhe = "#8f87b8"  # chapéu
+apoio = "#c27a80"
+
+["Girl at the Airfield in the Rain.jpg"]
+accent = "#c08363"   # jaqueta ferrugem
+detalhe = "#93a7bd"  # chuva
+apoio = "#a89a6c"    # faixa da pista
+
+["Girl with Black Cap and Mask.jpg"]
+accent = "#b29cc4"   # olhos violeta
+detalhe = "#a7a0ab"  # fundo
+apoio = "#8f7fb0"
+
+["Girl with Hannya Mask.jpeg"]
+accent = "#c9c5c1"   # preto e branco
+detalhe = "#9b9b9b"
+apoio = "#b86a62"    # olho vermelho
+
+["Itachi Uchiha.jpg"]
+accent = "#d3584a"   # nuvem da Akatsuki
+detalhe = "#8ba3ad"  # céu
+apoio = "#d9b3a2"
+
+["Itachi in the Rain.jpg"]
+accent = "#cf4a48"   # Sharingan
+detalhe = "#a5a9b0"  # chuva
+apoio = "#80868f"
+
+["Megumin at the Festival.jpg"]
+accent = "#d97f62"
+detalhe = "#e0b25f"  # aba do chapéu
+apoio = "#b77f86"
+
+["Megumin in the Rain.jpg"]
+accent = "#c9707a"   # olhos
+detalhe = "#d39a72"  # borda do chapéu
+apoio = "#93a878"    # planta
+
+["Obito Mask.jpg"]
+accent = "#cba865"   # máscara dourada
+detalhe = "#9d86d0"  # Rinnegan
+apoio = "#c46a5c"
+
+["Oni Girl in Red.jpg"]
+accent = "#e0505a"
+detalhe = "#d0a084"  # pele
+apoio = "#6d978a"    # cabelo
+
+["Samurai Girl with Katana.jpg"]
+accent = "#c2c2c2"
+detalhe = "#9c9c9c"
+apoio = "#adadad"
+
+["cats-anime.jpg"]
+accent = "#7fb592"   # céu verde
+detalhe = "#d98a63"  # pôr do sol
+apoio = "#d6c47e"    # lua
+
+["japanese-castle-pixel-digital-art.jpg"]
+accent = "#7fa9b3"   # névoa
+detalhe = "#7d9cc4"  # rio
+apoio = "#9fac80"    # copa das árvores

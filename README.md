@@ -145,6 +145,17 @@ hypr-dots/
 └── packages/               pacman · AUR · dev · extensões do VSCode
 ```
 
+### Cores que seguem o wallpaper
+
+No Omarchy, com o tema Coppernight, o serviço `wallpaper-cores` percebe a troca
+de wallpaper e muda a borda das janelas, a barra, o cursor e as cores do
+terminal para combinar com a foto, sempre em tom apagado. O fundo grafite não
+muda.
+
+As cores de cada foto estão em `config/wallpaper-cores/paletas.toml`. Uma foto
+que não está lá tem a cor calculada na hora. `colors.base.toml` e
+`shell.base.toml` são o Coppernight original.
+
 ### Por que `packages/dev.txt` existe separado
 
 `pacman.txt` é gerado por `pacman -Qqen`, que lista apenas os pacotes

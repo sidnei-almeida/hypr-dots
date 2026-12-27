@@ -1,0 +1,38 @@
+mode = "dark"
+
+# Coppernight: copper and graphite (chosen 2026-11-16).
+# Neutral graphite windows, copper accent, warm muted ANSI colors.
+
+accent = "#fab387"
+cursor = "#fab387"
+selection = "#3a2f28"
+muted = "#5f5a55"
+
+background = "#121212"
+dark_background = "#0d0d0d"
+darker_background = "#080808"
+lighter_background = "#1c1b1a"
+
+foreground = "#d6d0c9"
+dark_foreground = "#8a837c"
+light_foreground = "#e2dcd5"
+bright_foreground = "#ede7e0"
+
+red = "#d9775f"
+yellow = "#fab387"
+orange = "#e8956b"
+green = "#c2a878"
+cyan = "#a3b5ad"
+blue = "#9aa3ad"
+magenta = "#c79f8a"
+brown = "#7b5b4a"
+
+bright_red = "#e88f78"
+bright_yellow = "#fcc7a3"
+bright_green = "#d4bd92"
+bright_cyan = "#b9c8c1"
+bright_blue = "#b3bac2"
+bright_magenta = "#d6b3a0"
+
+hyprland_active_border = "#fab387"
+hyprland_inactive_border = "rgba(00000000)"

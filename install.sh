@@ -158,6 +158,13 @@ for s in "$REPO"/bin/*; do
     ligar "$s" "$HOME/.local/bin/$(basename "$s")"
 done
 
+# Cores do Coppernight seguindo o wallpaper. Só faz sentido no Omarchy.
+if command -v omarchy >/dev/null 2>&1; then
+    ligar "$REPO/config/systemd/wallpaper-cores.service" "$HOME/.config/systemd/user/wallpaper-cores.service"
+    exec_ou_mostra systemctl --user enable wallpaper-cores.service || \
+        aviso "wallpaper-cores não ligou: systemctl --user enable --now wallpaper-cores"
+fi
+
 # VSCode: só os dois arquivos que são seus. O resto de ~/.config/Code é
 # cache, histórico e estado de janela — nada disso se leva para outra
 # máquina, e levar atrapalha.

@@ -1,0 +1,12 @@
+[Unit]
+Description=Cores do tema Coppernight seguem o wallpaper
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/wallpaper-cores vigiar
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target
