@@ -80,15 +80,18 @@ def suave(cor, claro, cor_max):
 
 def monta(escolha):
     A = suave(escolha["accent"], (.70, .80), .095)
-    vermelho = A[1] > .06 and (A[2] < 42 or A[2] > 350)
-    if vermelho:  # vermelho claro demais vira rosa
+    vermelho = A[1] > .06 and (A[2] < 34 or A[2] > 350)
+    if vermelho:  # vermelho claro ou puxado pro magenta vira rosa: escurece e firma
+        _, C, H = suave(escolha["accent"], (.585, .585), .165)
+        A = .585, max(C, .15), limita(H if H < 180 else 0, 20, 28)
+    elif A[1] > .06 and A[2] < 42:  # coral
         A = suave(escolha["accent"], (.655, .72), .125)
     D = suave(escolha["detalhe"], (.70, .76), .065)
     P = suave(escolha["apoio"], (.72, .78), .055)
     h, viva = A[2], limita(A[1] / .09, .25, 1)  # foto cinza deixa tudo mais cinza
     tinta = .012 * viva                         # os neutros pegam um sopro da cor
 
-    red = A if vermelho else (.665, .115 * max(viva, .6), puxa(32, h, 8))
+    red = A if vermelho else (.60, .15 * max(viva, .8), puxa(27, h, 3))
     yellow = A if 45 <= h <= 100 and A[1] > .04 else (.80, .085 * max(viva, .5), puxa(75, h, 10))
     green = A if 125 <= h <= 170 and A[1] > .04 else (.74, .065 * max(viva, .5), puxa(120, h, 15))
     magenta = (.73, .06 * max(viva, .4), puxa(350, h, 25))
@@ -108,6 +111,7 @@ def monta(escolha):
     for nome, cor in (("red", red), ("yellow", yellow), ("green", green),
                       ("cyan", P), ("blue", D), ("magenta", magenta)):
         c[nome], c["bright_" + nome] = para_hex(*cor), clara(cor)
+    c["bright_red"] = para_hex(red[0] + .055, red[1], red[2])
     c["hyprland_active_border"] = c["accent"]
     c["hyprland_inactive_border"] = "rgba(00000000)"
     return c
